@@ -1,0 +1,27 @@
+{
+  "name": "multi-service-franchise-crm",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.11.2",
+  "scripts": {
+    "build": "turbo run build",
+    "check": "turbo run lint typecheck test",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "format:check": "prettier --check .",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.1",
+    "eslint": "^9.39.1",
+    "globals": "^16.5.0",
+    "husky": "^9.1.7",
+    "typescript-eslint": "^8.48.1",
+    "prettier": "^3.6.2",
+    "lint-staged": "^16.2.6",
+    "turbo": "^2.5.8",
+    "typescript": "^5.9.3"
+  }
+}

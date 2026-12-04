@@ -1,0 +1,25 @@
+# SYNTHETIC test fixture only. This file is never read by `make catalogue`.
+category:
+  key: synthetic-test-category
+  name: SYNTHETIC- Test category
+  sortOrder: 999
+services:
+  - key: synthetic-test-service
+    name: SYNTHETIC- Test service
+    description: SYNTHETIC fixture for importer tests; not a business offer.
+    pricePaise: 12345
+    gstRateBp: 1800
+    tatHours: 24
+    form:
+      sections:
+        - id: synthetic-details
+          title: SYNTHETIC- Details
+          fields:
+            - id: synthetic_reference
+              type: text
+              label: SYNTHETIC- Reference
+              required: true
+    documents:
+      - docType: synthetic-proof
+        required: true
+        helpText: SYNTHETIC- test attachment only

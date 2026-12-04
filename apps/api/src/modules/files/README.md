@@ -1,0 +1,3 @@
+# Files module
+
+Private MinIO object storage, validated uploads, malware-scan hook, and short-lived permission-checked links. Never expose KYC or order objects publicly. Public application uploads use a ten-minute SigV4 PUT URL scoped to one opaque key in the private `kyc` bucket, with content type and declared content length signed. Local browser uploads use the exposed local MinIO API port and configured development origin. The API uses the internal S3 endpoint for an object-exists check before issuing a two-minute reviewer GET URL. The applicant page rejects files over 10 MiB and more than five files; the remote object is never served publicly.

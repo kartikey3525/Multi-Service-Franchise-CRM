@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.11.2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint, typecheck, unit tests, format, and build
+        run: |
+          pnpm lint
+          pnpm typecheck
+          pnpm --filter @crm/shared test
+          pnpm format:check
+          pnpm build
+
+      - name: Prepare local Compose environment
+        run: cp .env.example .env
+
+      - name: Validate Compose configuration
+        run: docker compose -f docker-compose.yml -f docker-compose.dev.yml config --quiet
+
+      - name: Build and start services
+        run: docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build --detach
+
+      - name: Wait for all core services
+        shell: bash
+        run: |
+          set -euo pipefail
+          services=(proxy web api worker db redis storage)
+          for service in "${services[@]}"; do
+            container_id="$(docker compose -f docker-compose.yml -f docker-compose.dev.yml ps -q "$service")"
+            if [[ -z "$container_id" ]]; then
+              echo "Missing container for $service" >&2
+              exit 1
+            fi
+            ready=false
+            for attempt in $(seq 1 60); do
+              status="$(docker inspect -f '{{.State.Health.Status}}' "$container_id")"
+              if [[ "$status" == healthy ]]; then
+                ready=true
+                break
+              fi
+              if [[ "$status" == unhealthy || "$status" == none ]]; then
+                docker compose -f docker-compose.yml -f docker-compose.dev.yml logs "$service"
+                echo "$service health status: $status" >&2
+                exit 1
+              fi
+              sleep 2
+            done
+            if [[ "$ready" != true ]]; then
+              docker compose -f docker-compose.yml -f docker-compose.dev.yml logs "$service"
+              echo "$service did not become healthy" >&2
+              exit 1
+            fi
+          done
+
+      - name: Smoke test through Caddy
+        run: |
+          curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-connrefused http://localhost:8080/ -o /dev/null
+          curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-connrefused http://localhost:8080/api/health | grep -F '{"status":"ok"}'
+          curl --fail --silent --show-error http://localhost:8080/partner | grep -F '<div id="root"></div>'
+          curl --fail --silent --show-error http://localhost:8080/admin | grep -F '<div id="root"></div>'
+
+      - name: API tests with disposable database
+        run: make test
+
+      - name: Install Playwright browser
+        run: pnpm --filter @crm/e2e exec playwright install --with-deps chromium
+
+      - name: Browser smoke test
+        run: pnpm --filter @crm/e2e test
+
+      - name: Stop services
+        if: always()
+        run: docker compose -f docker-compose.yml -f docker-compose.dev.yml down --remove-orphans

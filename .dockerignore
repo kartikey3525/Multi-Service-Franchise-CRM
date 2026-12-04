@@ -1,0 +1,12 @@
+node_modules
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+.git
+.turbo
+coverage
+playwright-report
+test-results
+.env
+.env.*
+!.env.example
